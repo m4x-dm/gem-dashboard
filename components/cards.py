@@ -27,6 +27,17 @@ def card_html(inner: str, accent: str | None = None, pad: str = "16px 18px",
     )
 
 
+def buffer_note(signal_data: dict) -> str:
+    """Opis bufora zmiany, gdy lider rankingu rozni sie od trzymanego ETF-u ('' gdy nie dotyczy)."""
+    if not signal_data or not signal_data.get("buffer_kept"):
+        return ""
+    gap = (signal_data.get("lead_gap") or 0) * 100
+    buf = (signal_data.get("buffer") or 0) * 100
+    return tr("{leader} prowadzi o {gap} p.p. — mniej niż bufor {buf} p.p., więc zostajemy przy {held}",
+              leader=signal_data["leader"], gap=f"{gap:.2f}".replace(".", ","),
+              buf=f"{buf:.1f}".replace(".", ","), held=signal_data["held"])
+
+
 def signal_card(signal_data: dict, compact: bool = False) -> None:
     """Karta z aktualnym sygnalem GEM (compact=True -> wariant na Pulpit)."""
     signal = signal_data["signal"]
@@ -40,7 +51,9 @@ def signal_card(signal_data: dict, compact: bool = False) -> None:
     st.html(card_html(
         f'<div style="font-size:12px;color:{MUTED};margin-bottom:6px">{tr("Sygnał GEM")}</div>'
         f'<div style="font-size:{size};font-weight:650;color:{color};line-height:1.2;'
-        f'font-variant-numeric:tabular-nums">{tr(signal_data["signal_label"])} · {signal}</div>',
+        f'font-variant-numeric:tabular-nums">{tr(signal_data["signal_label"])} · {signal}</div>'
+        + (f'<div style="font-size:13px;color:{MUTED};margin-top:8px">{buffer_note(signal_data)}</div>'
+           if buffer_note(signal_data) else ""),
         accent=color, pad=pad, extra=f"margin-bottom:{mb};",
     ))
 

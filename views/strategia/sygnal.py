@@ -10,7 +10,7 @@ from components.sidebar import get_risk_free, render_footer
 from components.auth import is_premium, premium_teaser
 from data.etf_universe import ALL_TICKERS, ETF_NAMES, ETF_CATEGORY_MAP
 from data.downloader import download_prices
-from data.momentum import gem_classic_signal, build_ranking, backtest_gem
+from data.momentum import gem_classic_signal, build_ranking, backtest_gem, gem_current_holding
 from components.cards import signal_card, metric_row, top_etf_cards
 from components.charts import ranking_bar_chart, _base_layout
 from components.formatting import MUTED, BG_CARD, BORDER
@@ -32,8 +32,12 @@ def render_now(rf: float) -> None:
     prices = download_prices(tickers)
 
 
-    # Klasyczny GEM
-    gem_data = gem_classic_signal(prices, rf)
+    # Klasyczny GEM — bufor zmiany liczony wzgledem pozycji z backtestu (pelna historia)
+    try:
+        held = gem_current_holding(download_prices(["QQQ", "VEA", "EEM", "ACWI", "AGG"], period="max"), rf)
+    except Exception:
+        held = None
+    gem_data = gem_classic_signal(prices, rf, held=held)
 
     st.markdown("### " + tr("Klasyczny GEM (QQQ / VEA / EEM / ACWI / AGG)"))
     signal_card(gem_data)
@@ -70,6 +74,9 @@ def render_now(rf: float) -> None:
         **Klasyczny GEM** analizuje 5 aktywow:
         1. Wybierz najlepszy z QQQ / VEA / EEM / ACWI wg zwrotu 12M (porownanie relatywne)
         2. Jesli zwrot zwyciezcy 12M > stopa wolna → **kup go**, inaczej → **kup obligacje (AGG)**
+        3. **Bufor zmiany 1,5 p.p. (od 2026-12-01):** jesli trzymasz inny ETF akcyjny, ktory wciaz
+           bije stope wolna, zmieniasz go dopiero, gdy nowy lider wyprzedza go o co najmniej 1,5 p.p.
+           zwrotu 12M. Chroni przed przeskakiwaniem sygnalu przy remisie.
 
         **Momentum 12M (no skip) dla ETF — od 2026-05-23:** zwrot liczony jako
         `price(t) / price(t-252) - 1` (pelne 12 miesiecy). Ponowny test z pazdziernika 2026 na koszyku

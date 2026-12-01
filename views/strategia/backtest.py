@@ -178,6 +178,7 @@ relatywnym (porownanie rynkow).
 |------|---------|-------|
 | 1 | Porownaj QQQ vs VEA vs EEM vs ACWI | → Wybierz najlepszy wg momentum 12M |
 | 2 | Zwyciezca 12M < stopa wolna | → Obligacje (AGG), inaczej kup zwyciezce |
+| 3 | Trzymasz inny ETF akcyjny, a lider prowadzi o < 1,5 p.p. 12M | → Zostan przy trzymanym (bufor zmiany, od 2026-12-01) |
 
 **Rebalans miesięczny** (co 21 dni roboczych). Zawsze 100% w jednym aktywie.
 **Momentum 12M (no skip) — od 2026-05-23.** Wczesniej skip-month (12-1). Ponowny test

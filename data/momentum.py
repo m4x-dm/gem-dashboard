@@ -175,7 +175,38 @@ def build_ranking(prices: pd.DataFrame, risk_free_annual: float,
     return rets
 
 
-def gem_classic_signal(prices: pd.DataFrame, risk_free_annual: float) -> dict:
+GEM_EQUITY = ("QQQ", "VEA", "EEM", "ACWI")
+GEM_SWITCH_BUFFER = 0.015   # 1,5 p.p. zwrotu 12M — prog zmiany lidera (od 2026-12-01)
+
+
+def gem_pick(candidates: dict, rf_decimal: float, held: str | None = None,
+             buffer: float = GEM_SWITCH_BUFFER) -> tuple[str, str]:
+    """Decyzja GEM z buforem zmiany. Zwraca (sygnal, lider).
+
+    1. Lider = ETF akcyjny z najwyzszym 12M.
+    2. Bufor: jesli trzymamy inny ETF akcyjny, ktory wciaz bije stope wolna,
+       a lider wyprzedza go o mniej niz `buffer` → zostajemy przy trzymanym.
+    3. Momentum absolutny na liderze: 12M < stopa wolna → AGG.
+    Bufor dotyczy tylko rotacji miedzy ETF-ami akcyjnymi; wejscie/wyjscie z AGG bez zmian.
+    """
+    leader = max(candidates, key=candidates.get)
+    if candidates[leader] < rf_decimal:
+        return "AGG", leader
+    if (held in candidates and held != leader and candidates[held] >= rf_decimal
+            and candidates[leader] - candidates[held] < buffer):
+        return held, leader
+    return leader, leader
+
+
+def gem_current_holding(prices: pd.DataFrame, risk_free_annual: float) -> str | None:
+    """Pozycja trzymana wg backtestu GEM (ostatni sygnal z logu) — punkt odniesienia dla bufora."""
+    res = backtest_gem(prices, risk_free_annual)
+    return res["signals"][-1][1] if res and res["signals"] else None
+
+
+def gem_classic_signal(prices: pd.DataFrame, risk_free_annual: float,
+                       held: str | None = None,
+                       buffer: float = GEM_SWITCH_BUFFER) -> dict:
     """Klasyczny sygnał GEM (QQQ vs VEA vs EEM vs ACWI vs AGG).
 
     Returns dict z kluczami:
@@ -186,6 +217,10 @@ def gem_classic_signal(prices: pd.DataFrame, risk_free_annual: float) -> dict:
 
     Momentum 12M bez skip-month (price(t)/price(t-252)-1) — ta sama definicja
     co w backtest_gem (lookback=252, skip=0).
+
+    held: aktualnie trzymane aktywo (np. z gem_current_holding). Gdy podane, dziala
+    bufor zmiany: nowy lider musi wyprzedzac trzymany ETF o >= buffer (1,5 p.p.).
+    None = bez bufora (czysty ranking).
 
     Regula (od 2026-11-22): najpierw momentum relatywny — wybierz ETF akcyjny
     z najwyzszym 12M; potem momentum absolutny NA ZWYCIEZCY — jesli jego 12M
@@ -205,12 +240,13 @@ def gem_classic_signal(prices: pd.DataFrame, risk_free_annual: float) -> dict:
     candidates = {t: r for t, r in
                   (("QQQ", qqq_ret), ("VEA", vea_ret), ("EEM", eem_ret), ("ACWI", acwi_ret))
                   if pd.notna(r)}
-    best = max(candidates, key=candidates.get) if candidates else None
+    best, leader = (gem_pick(candidates, rf_decimal, held, buffer)
+                    if candidates else (None, None))
 
     if pd.isna(qqq_ret) or best is None:
         signal = "BRAK_DANYCH"
         label = "Brak danych do obliczenia sygnalu"
-    elif candidates[best] < rf_decimal:
+    elif best == "AGG":
         # Momentum absolutny: nawet najlepszy rynek akcji przegrywa z T-billami
         signal = "AGG"
         label = "OBLIGACJE (AGG) — momentum absolutny ujemny"
@@ -237,6 +273,12 @@ def gem_classic_signal(prices: pd.DataFrame, risk_free_annual: float) -> dict:
         "acwi_12m": acwi_ret,
         "agg_12m": agg_ret,
         "risk_free": risk_free_annual,
+        "leader": leader,
+        "held": held,
+        "buffer": buffer,
+        "buffer_kept": bool(leader and signal == held and leader != held),
+        "lead_gap": (candidates[leader] - candidates[held]
+                     if leader and held in candidates and leader != held else None),
     }
 
 
@@ -251,7 +293,8 @@ def backtest_gem(prices: pd.DataFrame, risk_free_annual: float,
                  transaction_cost: float = 0.0,
                  tax_belka: float = 0.0,
                  regime_series: pd.Series | None = None,
-                 regime_threshold: float = 30.0) -> dict:
+                 regime_threshold: float = 30.0,
+                 switch_buffer: float = GEM_SWITCH_BUFFER) -> dict:
     """Backtest klasycznego GEM vs Buy&Hold QQQ vs ACWI vs AGG.
 
     UWAGA: Default zmieniony 2026-05-23 z 12M-1 skip-month (lookback=273, skip=21)
@@ -282,6 +325,8 @@ def backtest_gem(prices: pd.DataFrame, risk_free_annual: float,
         tax_belka: stawka podatku Belki, ulamek (np. 0.19 = 19%). Pobrany od segmentu
             w momencie zamkniecia pozycji, jesli segment_gain > 0. Straty NIE
             przenoszone (uproszczenie). Default 0 = brak podatku.
+        switch_buffer: bufor zmiany lidera (ulamek zwrotu 12M, default 0.015 = 1,5 p.p.);
+            0 = klasyczna regula bez bufora.
 
     Returns dict z:
         equity_gem, equity_qqq, equity_acwi, equity_agg: pd.Series equity curves
@@ -310,7 +355,7 @@ def backtest_gem(prices: pd.DataFrame, risk_free_annual: float,
     if regime_series is not None:
         regime_aligned = regime_series.reindex(prices_clean.index).ffill()
 
-    def _resolve_signal(idx: int) -> str:
+    def _resolve_signal(idx: int, held: str | None = None) -> str:
         if idx < lookback or idx < skip:
             return "AGG"
         if regime_aligned is not None:
@@ -321,9 +366,9 @@ def backtest_gem(prices: pd.DataFrame, risk_free_annual: float,
             a: prices_clean[a].iloc[idx - skip] / prices_clean[a].iloc[idx - lookback] - 1
             for a in equity_assets
         }
-        best = max(candidates, key=candidates.get)
-        # Momentum absolutny na zwyciezcy (nie na samym QQQ) — spojnie z gem_classic_signal
-        if candidates[best] < rf_decimal:
+        # Momentum absolutny na zwyciezcy + bufor zmiany — spojnie z gem_classic_signal
+        best, _ = gem_pick(candidates, rf_decimal, held, switch_buffer)
+        if best == "AGG":
             return "AGG"
         if trend_filter and sma is not None and idx >= 1:
             # Uzyj wczorajszej ceny + SMA (no lookahead w decyzji na dzis)
@@ -355,7 +400,7 @@ def backtest_gem(prices: pd.DataFrame, risk_free_annual: float,
             # _resolve_signal(idx) siegalo po cene z dnia idx, a potem inkasowany
             # byl zwrot z tego samego dnia (lookahead). Spojne z trend_filter
             # i vol targetingiem, ktore juz uzywaja idx-1.
-            new_signal = _resolve_signal(idx - 1)
+            new_signal = _resolve_signal(idx - 1, current_signal)
             if new_signal != current_signal:
                 # Realize segment: tax Belka na zysku, koszt roundtrip
                 current_eq = gem_equity[-1]
