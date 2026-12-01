@@ -11,6 +11,7 @@ momentum (comparing markets).
 |------|-----------|--------|
 | 1 | Compare QQQ vs VEA vs EEM vs ACWI | → Pick the best by 12M momentum |
 | 2 | Winner's 12M < risk-free rate | → Bonds (AGG), otherwise buy the winner |
+| 3 | You hold another equity ETF and the leader is ahead by < 1.5 pp of 12M | → Keep the one you hold (switch buffer, since 2026-12-01) |
 
 **Monthly rebalance** (every 21 trading days). Always 100% in one asset.
 **12M momentum (no skip) — since 2026-05-23.** Previously skip-month (12-1). A re-test in

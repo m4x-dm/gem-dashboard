@@ -68,3 +68,56 @@ def test_backtest_uses_same_rule_as_signal():
     px = _px_12m({"QQQ": 0.019, "VEA": 0.094, "EEM": 0.019, "ACWI": 0.052, "AGG": 0.0}, n=320)
     res = backtest_gem(px, 4.1)
     assert res["signals"][-1][1] == "VEA"
+
+
+# --- Bufor zmiany 1,5 p.p. (od 2026-12-01) -----------------------------------
+from data.momentum import gem_pick, GEM_SWITCH_BUFFER
+
+
+def test_buffer_default_is_1_5_pp():
+    assert GEM_SWITCH_BUFFER == 0.015
+
+
+def test_buffer_keeps_held_on_near_tie():
+    # 30.11.2026: EEM 12,33% vs VEA 12,29% — trzymamy VEA
+    c = {"QQQ": 0.0765, "VEA": 0.1229, "EEM": 0.1233, "ACWI": 0.0931}
+    assert gem_pick(c, 0.0415, held="VEA") == ("VEA", "EEM")
+
+
+def test_buffer_switches_when_lead_reaches_buffer():
+    c = {"QQQ": 0.05, "VEA": 0.10, "EEM": 0.116, "ACWI": 0.08}
+    assert gem_pick(c, 0.04, held="VEA") == ("EEM", "EEM")
+
+
+def test_buffer_ignored_when_held_below_risk_free():
+    c = {"QQQ": 0.03, "VEA": 0.045, "EEM": 0.05, "ACWI": 0.04}
+    assert gem_pick(c, 0.044, held="QQQ")[0] == "EEM"
+
+
+def test_buffer_does_not_block_exit_to_agg_nor_entry_from_agg():
+    c = {"QQQ": 0.01, "VEA": 0.02, "EEM": 0.015, "ACWI": 0.01}
+    assert gem_pick(c, 0.04, held="VEA")[0] == "AGG"
+    c2 = {"QQQ": 0.05, "VEA": 0.045, "EEM": 0.01, "ACWI": 0.03}
+    assert gem_pick(c2, 0.04, held="AGG")[0] == "QQQ"
+
+
+def test_signal_without_held_has_no_buffer():
+    px = _px_12m({"QQQ": 0.08, "VEA": 0.1229, "EEM": 0.1233, "ACWI": 0.09, "AGG": 0.0})
+    assert gem_classic_signal(px, 4.15)["signal"] == "EEM"
+    sig = gem_classic_signal(px, 4.15, held="VEA")
+    assert sig["signal"] == "VEA" and sig["leader"] == "EEM" and sig["buffer_kept"]
+    assert abs(sig["lead_gap"] - 0.0004) < 1e-9
+
+
+def test_backtest_buffer_reduces_switches():
+    from data.momentum import backtest_gem
+    rng = np.random.default_rng(0)
+    n = 1500
+    idx = pd.bdate_range("2015-01-01", periods=n)
+    base = rng.normal(0.0004, 0.01, n)
+    cols = {t: 100 * np.cumprod(1 + base + rng.normal(0, 0.004, n)) for t in ("QQQ", "VEA", "EEM", "ACWI")}
+    cols["AGG"] = 100 * np.cumprod(1 + rng.normal(0.0001, 0.002, n))
+    px = pd.DataFrame(cols, index=idx)
+    a = backtest_gem(px, 0.0, switch_buffer=0.0)
+    b = backtest_gem(px, 0.0)
+    assert len(b["signals"]) <= len(a["signals"])

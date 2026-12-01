@@ -13,7 +13,7 @@ from streamlit_local_storage import LocalStorage
 
 from components import nav
 from components.auth import is_premium
-from components.cards import (card_html, metric_row, top_etf_cards, stats_table,
+from components.cards import (card_html, buffer_note, metric_row, top_etf_cards, stats_table,
                               data_status_card, alert_banner, _sparkline_svg)
 from components.charts import sparkline_chart
 from components.constants import GREEN, RED, AMBER, GOLD, GOLD_SOFT, TEXT, BORDER, BG_HOVER, SHADOW
@@ -134,11 +134,15 @@ def render_status_bar(prices: pd.DataFrame, rf: float):
     c_sig, c_reg = st.columns(2)
     with c_sig:
         try:
-            gem_data = gem_classic_signal(prices, rf)
+            try:
+                hist = backtest_gem(download_prices(["QQQ", "VEA", "EEM", "ACWI", "AGG"], period="max"), rf)
+            except Exception:
+                hist = None
+            held = hist["signals"][-1][1] if hist and hist["signals"] else None
+            gem_data = gem_classic_signal(prices, rf, held=held)
             sig = gem_data["signal"]
             pill = ""
             try:
-                hist = backtest_gem(download_prices(["QQQ", "VEA", "EEM", "ACWI", "AGG"], period="max"), rf)
                 since = ms.signal_since(hist["signals"]) if hist else None
                 if since:
                     days = (pd.Timestamp.now().normalize() - pd.Timestamp(since[0]).normalize()).days
@@ -147,7 +151,11 @@ def render_status_bar(prices: pd.DataFrame, rf: float):
                 pass
             nxt = ms.next_rebalance_date(pd.Timestamp.now())
             value = (f"{tr(SIGNAL_SHORT[sig])} · {sig}" if sig in SIGNAL_SHORT else tr(gem_data["signal_label"]))
-            status_card(tr("Sygnał GEM"), value, tr("Następne przeliczenie: {date}", date=date_pl(nxt)),
+            sub = tr("Następne przeliczenie: {date}", date=date_pl(nxt))
+            note = buffer_note(gem_data)
+            if note:
+                sub = f"{note} · {sub}"
+            status_card(tr("Sygnał GEM"), value, sub,
                         color=SIGNAL_COLORS.get(sig, MUTED), pill=pill)
         except Exception:
             gem_data = None

@@ -284,6 +284,8 @@ EN: dict[str, str] = {
     "Wpisz nazwę lub ticker…": "Type a name or ticker…",
     "Przegląd spółki za darmo, pozostałe zakładki w Premium.": "Company overview is free; the other tabs are Premium.",
     "od {n} dni": "for {n} days",
+    "{leader} prowadzi o {gap} p.p. — mniej niż bufor {buf} p.p., więc zostajemy przy {held}":
+        "{leader} leads by {gap} pp — less than the {buf} pp buffer, so we keep {held}",
     "Następne przeliczenie: {date}": "Next recalculation: {date}",
     "Regime rynku": "Market regime",
     "Metryki 12M": "12M metrics",
@@ -401,6 +403,9 @@ DOCS: dict[str, str] = {
         **Classic GEM** looks at 5 assets:
         1. Pick the best of QQQ / VEA / EEM / ACWI by 12M return (relative comparison)
         2. If the winner's 12M return > the risk-free rate → **buy it**, otherwise → **buy bonds (AGG)**
+        3. **1.5 pp switch buffer (since 2026-12-01):** if you hold another equity ETF that still
+           beats the risk-free rate, you switch only when the new leader is ahead of it by at least
+           1.5 pp of 12M return. This stops the signal flipping back and forth on a near tie.
 
         **12M momentum (no skip) for ETFs — since 2026-05-23:** the return is calculated as
         `price(t) / price(t-252) - 1` (a full 12 months). A re-test in October 2026 on the
@@ -444,6 +449,7 @@ The strategy makes one decision a month, in these steps:
 |------|-----------|--------|
 | 1 | Compare QQQ vs VEA vs EEM vs ACWI | → Pick the asset with the highest 12M momentum |
 | 2 | Winner's 12M return < risk-free rate | → Buy bonds (AGG), otherwise buy the winner |
+| 3 | You hold another equity ETF and the leader is ahead by < 1.5 pp of 12M | → Keep the one you hold (switch buffer, since 2026-12-01) |
 
 **You are always 100% in one asset** — it is an "all-in/all-out" strategy.
 Four equity markets are compared: the US (QQQ), developed (VEA), emerging (EEM) and the world (ACWI).
