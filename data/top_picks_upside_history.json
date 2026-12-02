@@ -137,5 +137,144 @@
         "upside": 0.0038
       }
     ]
+  },
+  "2026-12-01": {
+    "generated_at": "2026-12-02T00:56:03Z",
+    "asof": "2026-12-01",
+    "rule_version": 1,
+    "sp500": [
+      {
+        "ticker": "ORCL",
+        "group": "Information Technology",
+        "score": 1.1623,
+        "entry_price": 109.23,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Oracle Corp.",
+        "recommendation_mean": 1.5,
+        "num_analysts": 40,
+        "target_mean": 236.18,
+        "upside": 1.1623
+      },
+      {
+        "ticker": "MU",
+        "group": "Information Technology",
+        "score": 1.0545,
+        "entry_price": 731.58,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Micron Technology",
+        "recommendation_mean": 1.37,
+        "num_analysts": 45,
+        "target_mean": 1503.02,
+        "upside": 1.0545
+      },
+      {
+        "ticker": "UBER",
+        "group": "Industrials",
+        "score": 0.4882,
+        "entry_price": 65.96,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Uber Technologies",
+        "recommendation_mean": 1.58,
+        "num_analysts": 46,
+        "target_mean": 98.16,
+        "upside": 0.4882
+      },
+      {
+        "ticker": "BKNG",
+        "group": "Consumer Discretionary",
+        "score": 0.4263,
+        "entry_price": 150.78,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Booking Holdings",
+        "recommendation_mean": 1.56,
+        "num_analysts": 34,
+        "target_mean": 215.06,
+        "upside": 0.4263
+      },
+      {
+        "ticker": "NFLX",
+        "group": "Communication Services",
+        "score": 0.3856,
+        "entry_price": 61.02,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Netflix Inc.",
+        "recommendation_mean": 1.92,
+        "num_analysts": 43,
+        "target_mean": 84.55,
+        "upside": 0.3856
+      }
+    ],
+    "gpw": [
+      {
+        "ticker": "XTB.WA",
+        "group": "Finanse",
+        "score": 0.3828,
+        "entry_price": 111.96,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "XTB",
+        "recommendation_mean": 1.5,
+        "num_analysts": 4,
+        "target_mean": 159.94,
+        "upside": 0.3828
+      },
+      {
+        "ticker": "CRI.WA",
+        "group": "Przemysl",
+        "score": 0.3115,
+        "entry_price": 670.0,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "Creotech Instruments",
+        "recommendation_mean": 2.25,
+        "num_analysts": 5,
+        "target_mean": 898.4,
+        "upside": 0.3115
+      },
+      {
+        "ticker": "SNT.WA",
+        "group": "Ochrona zdrowia",
+        "score": 0.1697,
+        "entry_price": 320.0,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "Synektik",
+        "recommendation_mean": 1.6,
+        "num_analysts": 5,
+        "target_mean": 376.4,
+        "upside": 0.1697
+      },
+      {
+        "ticker": "ENA.WA",
+        "group": "Uzytecznosc publiczna",
+        "score": 0.1476,
+        "entry_price": 20.9,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "Enea",
+        "recommendation_mean": 1.4,
+        "num_analysts": 5,
+        "target_mean": 25.34,
+        "upside": 0.1476
+      },
+      {
+        "ticker": "PKO.WA",
+        "group": "Banki",
+        "score": 0.0776,
+        "entry_price": 112.22,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "PKO Bank Polski",
+        "recommendation_mean": 1.93,
+        "num_analysts": 15,
+        "target_mean": 123.19,
+        "upside": 0.0776
+      }
+    ]
   }
 }

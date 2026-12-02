@@ -394,5 +394,104 @@
         "name": "ING Bank Slaski"
       }
     ]
+  },
+  "2026-12-01": {
+    "generated_at": "2026-12-02T00:56:03Z",
+    "asof": "2026-12-01",
+    "rule_version": 1,
+    "sp500": [
+      {
+        "ticker": "MU",
+        "group": "Information Technology",
+        "score": 0.9839,
+        "entry_price": 731.58,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Micron Technology"
+      },
+      {
+        "ticker": "NVDA",
+        "group": "Information Technology",
+        "score": 0.9772,
+        "entry_price": 156.67,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "NVIDIA Corp."
+      },
+      {
+        "ticker": "GOOGL",
+        "group": "Communication Services",
+        "score": 0.857,
+        "entry_price": 299.975,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Alphabet Inc. (A)"
+      },
+      {
+        "ticker": "V",
+        "group": "Financials",
+        "score": 0.7884,
+        "entry_price": 424.97,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Visa Inc."
+      },
+      {
+        "ticker": "LLY",
+        "group": "Health Care",
+        "score": 0.7697,
+        "entry_price": 1376.9399,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Eli Lilly & Co."
+      }
+    ],
+    "gpw": [
+      {
+        "ticker": "XTB.WA",
+        "group": "Finanse",
+        "score": 0.9125,
+        "entry_price": 111.96,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "XTB"
+      },
+      {
+        "ticker": "GPW.WA",
+        "group": "Finanse",
+        "score": 0.8023,
+        "entry_price": 102.2,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "GPW"
+      },
+      {
+        "ticker": "KGH.WA",
+        "group": "Surowce",
+        "score": 0.7768,
+        "entry_price": 253.65,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "KGHM Polska Miedz"
+      },
+      {
+        "ticker": "ING.WA",
+        "group": "Banki",
+        "score": 0.7209,
+        "entry_price": 453.6,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "ING Bank Slaski"
+      },
+      {
+        "ticker": "CRI.WA",
+        "group": "Przemysl",
+        "score": 0.708,
+        "entry_price": 670.0,
+        "entry_date": "2026-11-30",
+        "weight": 0.2,
+        "name": "Creotech Instruments"
+      }
+    ]
   }
 }

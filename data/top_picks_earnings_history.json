@@ -206,5 +206,57 @@
         "name": "RTX Corp."
       }
     ]
+  },
+  "2026-12-01": {
+    "generated_at": "2026-12-02T00:56:03Z",
+    "asof": "2026-12-01",
+    "rule_version": 1,
+    "sp500": [
+      {
+        "ticker": "REGN",
+        "group": "Health Care",
+        "score": 0.8465,
+        "entry_price": 977.83,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Regeneron Pharmaceuticals"
+      },
+      {
+        "ticker": "LLY",
+        "group": "Health Care",
+        "score": 0.8164,
+        "entry_price": 1376.9399,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Eli Lilly & Co."
+      },
+      {
+        "ticker": "CRM",
+        "group": "Information Technology",
+        "score": 0.7857,
+        "entry_price": 194.49,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Salesforce Inc."
+      },
+      {
+        "ticker": "GS",
+        "group": "Financials",
+        "score": 0.7853,
+        "entry_price": 849.02,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Goldman Sachs"
+      },
+      {
+        "ticker": "ANET",
+        "group": "Information Technology",
+        "score": 0.7753,
+        "entry_price": 195.71,
+        "entry_date": "2026-12-01",
+        "weight": 0.2,
+        "name": "Arista Networks"
+      }
+    ]
   }
 }
