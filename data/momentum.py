@@ -54,50 +54,84 @@ def calc_returns(prices: pd.DataFrame) -> dict[str, pd.DataFrame]:
     return result
 
 
+STALE_DAYS = 10   # bez notowan dluzej niz tyle dni przed koncem tabeli = zdelistowany / zawieszony
+
+
+def stale_tickers(prices: pd.DataFrame) -> dict[str, pd.Timestamp]:
+    """Tickery z zamrozonym kursem: {ticker: data ostatniego notowania}. Bez zadnych danych = pomijane."""
+    if prices.empty or not isinstance(prices.index, pd.DatetimeIndex):
+        return {}
+    out = {}
+    for col in prices.columns:
+        last = prices[col].last_valid_index()
+        if last is not None and (prices.index[-1] - last).days > STALE_DAYS:
+            out[col] = last
+    return out
+
+
+def _weekends(index: pd.Index) -> np.ndarray:
+    return (np.asarray(index.dayofweek) >= 5 if isinstance(index, pd.DatetimeIndex)
+            else np.zeros(len(index), dtype=bool))
+
+
+def strategy_window(prices: pd.DataFrame) -> pd.DataFrame | None:
+    """Okno 12-1 (od 13 do 1 miesiaca wstecz); None gdy za krotka historia.
+
+    Tabela z weekendami (krypto, takze zmieszane z ETF) liczy dni kalendarzowe, inne — sesje.
+    """
+    total, skip = (395, 30) if _weekends(prices.index)[-60:].sum() >= 10 else (273, 21)
+    return prices.iloc[-total:-skip] if len(prices) > total else None
+
+
 def latest_returns(prices: pd.DataFrame, skip_month: bool = True) -> pd.DataFrame:
     """Zwraca ostatnie stopy zwrotu dla kazdego tickera. Kolumny: 1M, 3M, 6M, 12M.
 
-    skip_month=True (akcje/krypto): 12M = 12-1, price(t-21)/price(t-273)-1.
+    skip_month=True (akcje/krypto): 12M = 12-1, akcje price(t-21)/price(t-273)-1.
     skip_month=False (ETF, GEM): 12M = price(t)/price(t-252)-1, spojnie z backtest_gem.
 
-    Kazda kolumna liczy sesje WLASNEGO kalendarza: dolozenie krypto (365 dni) albo GPW
-    do koszyka nie zmienia okien ETF-ow. Ticker bez notowan dluzej niz 7 dni jest
-    traktowany jak stojacy w miejscu (ostatnia cena powielona do konca tabeli).
+    Kazda kolumna liczy notowania WLASNEGO kalendarza: dolozenie krypto albo GPW do koszyka
+    nie zmienia okien ETF-ow. Szereg notowany 7 dni w tygodniu (krypto) ma okna w dniach
+    kalendarzowych: 30/91/182/365, a 12-1 = t-30 / t-395.
+    Ticker z zamrozonym kursem (stale_tickers) nie dostaje zadnych zwrotow.
     """
     n = len(prices)
-    # (min_rows, sesje) — min obnizone ~8% bo yfinance zwraca mniej niz kalendarz
-    periods = {"1M": (19, 21), "3M": (58, 63), "6M": (115, 126)}
-    # 12M momentum: akcje/krypto = skip-month 12-1 (t-21 / t-273), ETF/GEM = czyste 12M
-    # (t / t-252). Przy krotszej historii (>=230 wierszy) prosty zwrot od poczatku.
-    skip = 21 if skip_month else 0
-    total = 273 if skip_month else 252
+    weekend = _weekends(prices.index)
+    stale = stale_tickers(prices)
+    # tabela obejmuje pelne 13 miesiecy?
+    covers_13m = ((prices.index[-1] - prices.index[0]).days > 395
+                  if n and isinstance(prices.index, pd.DatetimeIndex) else n > 273)
 
     rows = {}
     for col, a in zip(prices.columns, prices.to_numpy(dtype=float, na_value=np.nan).T):
         row = dict.fromkeys(("1M", "3M", "6M", "12M"), np.nan)
         rows[col] = row
         valid = np.flatnonzero(~np.isnan(a))
-        if len(valid) == 0:
+        if len(valid) == 0 or col in stale:
             continue
+        # (min_rows, okno) — min obnizone ~8% bo yfinance zwraca mniej niz kalendarz
+        if weekend[valid[-60:]].sum() >= 10:
+            periods = {"1M": (28, 30), "3M": (84, 91), "6M": (167, 182)}
+            month, year, min_year = 30, 365, 335
+        else:
+            periods = {"1M": (19, 21), "3M": (58, 63), "6M": (115, 126)}
+            month, year, min_year = 21, 252, 230
+        skip = month if skip_month else 0
+        total = year + skip
         # fallback "od poczatku" tylko gdy seria zaczyna sie razem z tabela (nie dla debiutow)
         from_start = valid[0] <= 5
-        last = valid[-1]
         s = a[valid]
-        if last < n - 1 and (not isinstance(prices.index, pd.DatetimeIndex)
-                             or (prices.index[-1] - prices.index[last]).days > 7):
-            s = np.append(s, np.full(n - 1 - last, a[last]))
         m = len(s)
         with np.errstate(divide="ignore", invalid="ignore"):
-            for label, (min_rows, sessions) in periods.items():
-                if m > sessions:
-                    row[label] = s[-1] / s[-1 - sessions] - 1
+            for label, (min_rows, window) in periods.items():
+                if m > window:
+                    row[label] = s[-1] / s[-1 - window] - 1
                 elif m >= min_rows and from_start:
                     row[label] = s[-1] / s[0] - 1
             if m > total:
                 row["12M"] = s[-1 - skip] / s[-1 - total] - 1
-            elif m >= 230 and from_start:
+            elif m >= min_year and from_start:
                 # tabela dluga, a brakuje pojedynczych sesji → dalej 12-1, od pierwszej ceny
-                row["12M"] = (s[-1 - skip] if n > total else s[-1]) / s[0] - 1
+                row["12M"] = (s[-1 - skip] if covers_13m else s[-1]) / s[0] - 1
 
     out = pd.DataFrame.from_dict(rows, orient="index", columns=["1M", "3M", "6M", "12M"], dtype=float)
     return out.reindex(prices.columns).replace([np.inf, -np.inf], np.nan)
@@ -176,6 +210,7 @@ def build_ranking(prices: pd.DataFrame, risk_free_annual: float,
         DataFrame z kolumnami: 1M, 3M, 6M, 12M, Wynik, Momentum_abs
     """
     rets = latest_returns(prices, skip_month=skip_month)
+    rets = rets.drop(index=list(stale_tickers(prices)))   # zamrozony kurs = poza rankingiem
     rf_decimal = risk_free_annual / 100.0
 
     rets["Wynik"] = rets.apply(composite_score, axis=1)

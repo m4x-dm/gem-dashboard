@@ -9,6 +9,7 @@ from pathlib import Path
 from datetime import timedelta
 
 from data import us_sessions
+from data.crypto_universe import YAHOO_SYMBOLS
 
 _HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 _CACHE_DIR = Path(__file__).parent / "cache"
@@ -94,6 +95,7 @@ def _yfinance_single(ticker: str, period: str = "15y") -> pd.Series | None:
     Workaround: zawsze wywoluj bulk mode z companion tickerem (SPY/QQQ) i wyciagaj
     tylko interesujaca kolumne.
     """
+    ticker = YAHOO_SYMBOLS.get(ticker, ticker)
     try:
         companion = "SPY" if ticker != "SPY" else "QQQ"
         data = yf.download(f"{ticker} {companion}", period=period,
@@ -198,7 +200,7 @@ def _coingecko_fallback(ticker: str, period: str = "15y") -> pd.Series | None:
 @st.cache_data(ttl=3600, show_spinner="Pobieram dane rynkowe...")
 def download_prices(tickers: list[str], period: str = "15y") -> pd.DataFrame:
     """Pobiera ceny zamknięcia dla listy tickerów. Zwraca DataFrame z kolumnami = tickery."""
-    tickers_str = " ".join(tickers)
+    tickers_str = " ".join(YAHOO_SYMBOLS.get(t, t) for t in tickers)
     data = yf.download(tickers_str, period=period, auto_adjust=True, progress=False)
 
     if isinstance(data.columns, pd.MultiIndex):
@@ -208,6 +210,7 @@ def download_prices(tickers: list[str], period: str = "15y") -> pd.DataFrame:
         prices = data[["Close"]]
         prices.columns = [tickers[0]]
 
+    prices = prices.rename(columns={YAHOO_SYMBOLS[t]: t for t in tickers if t in YAHOO_SYMBOLS})
     prices = prices.dropna(how="all")
 
     # Normalize timezone — yfinance returns tz-aware, stooq/CoinGecko tz-naive
@@ -470,5 +473,6 @@ def clean_price_glitches(prices: pd.DataFrame, max_jump: float = 5.0, window: in
     p = p.where(~((ratio > max_jump) | (ratio < 1.0 / max_jump)))
     filled = p.ffill()
     # nie wypelniaj przed pierwsza prawdziwa cena (debiut coina)
-    started = prices.where(prices > 0).notna().cummax()
-    return filled.where(started)
+    real = prices.where(prices > 0).notna()
+    # ani po ostatniej: zdelistowany coin nie moze wygladac jak notowany na biezaco
+    return filled.where(real.cummax() & real[::-1].cummax()[::-1])

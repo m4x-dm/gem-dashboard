@@ -16,7 +16,7 @@ CRYPTO_CATEGORIES = {
         "ICP-USD": "Internet Computer",
         "APT-USD": "Aptos",
         "SUI-USD": "Sui",
-        "FTM-USD": "Fantom",
+        "FTM-USD": "Sonic (S, ex-Fantom)",
         "ALGO-USD": "Algorand",
         "HBAR-USD": "Hedera",
         "VET-USD": "VeChain",
@@ -44,7 +44,7 @@ CRYPTO_CATEGORIES = {
         "STX-USD": "Stacks",
     },
     "Layer 2 / Skalowanie": {
-        "MATIC-USD": "Polygon (MATIC)",
+        "MATIC-USD": "Polygon (POL, ex-MATIC)",
         "OP-USD": "Optimism",
         "ARB-USD": "Arbitrum",
         "IMX-USD": "Immutable X",
@@ -74,7 +74,7 @@ CRYPTO_CATEGORIES = {
         "DYDX-USD": "dYdX",
         "LDO-USD": "Lido DAO",
         "RPL-USD": "Rocket Pool",
-        "FXS-USD": "Frax Share",
+        "FXS-USD": "Frax (ex-FXS)",
         "CAKE-USD": "PancakeSwap",
         "RAY-USD": "Raydium",
         "PENDLE-USD": "Pendle",
@@ -83,7 +83,6 @@ CRYPTO_CATEGORIES = {
         "GMX-USD": "GMX",
         "SPELL-USD": "Spell Token",
         "LQTY-USD": "Liquity",
-        "RBN-USD": "Ribbon Finance",
         "MORPHO-USD": "Morpho",
         "ENA-USD": "Ethena",
     },
@@ -145,7 +144,6 @@ CRYPTO_CATEGORIES = {
         "ARKM-USD": "Arkham",
         "WLD-USD": "Worldcoin",
         "AI-USD": "Sleepless AI",
-        "PHB-USD": "Phoenix",
         "NMR-USD": "Numeraire",
         "GLM-USD": "Golem",
     },
@@ -191,9 +189,7 @@ CRYPTO_CATEGORIES = {
         "ONDO-USD": "Ondo Finance",
         "MNT-USD": "Mantle",
         "CFG-USD": "Centrifuge",
-        "POLY-USD": "Polymath",
-        "MPL-USD": "Maple",
-        "TRU-USD": "TrueFi",
+        "MPL-USD": "Maple (SYRUP, ex-MPL)",
         "RIO-USD": "Realio Network",
     },
     "Inne": {
@@ -210,7 +206,6 @@ CRYPTO_CATEGORIES = {
         "WEMIX-USD": "WEMIX",
         "LUNC-USD": "Terra Classic",
         "BSV-USD": "Bitcoin SV",
-        "BTG-USD": "Bitcoin Gold",
     },
 }
 
@@ -256,8 +251,8 @@ CRYPTO_BY_MCAP = [
     "TWT-USD", "OKB-USD", "KCS-USD", "GT-USD",
     "MASK-USD", "SSV-USD", "API3-USD", "BAND-USD", "RLC-USD",
     "NMR-USD", "GLM-USD", "ACH-USD", "DENT-USD",
-    "NEXO-USD", "BSV-USD", "BTG-USD", "LUNC-USD", "XEM-USD",
-    "OCEAN-USD", "ARKM-USD", "OLAS-USD", "PHB-USD",
+    "NEXO-USD", "BSV-USD", "LUNC-USD", "XEM-USD",
+    "OCEAN-USD", "ARKM-USD", "OLAS-USD",
     "TFUEL-USD", "AI-USD", "CSPR-USD", "CELR-USD", "CTSI-USD",
     # 151-200
     "BEAM-USD", "PRIME-USD", "ILV-USD", "RONIN-USD", "SUPER-USD",
@@ -267,9 +262,28 @@ CRYPTO_BY_MCAP = [
     "MEW-USD", "PEOPLE-USD", "MOG-USD", "SCRT-USD", "ZEN-USD",
     "ARRR-USD", "FIRO-USD", "METIS-USD", "BOBA-USD", "STRK-USD",
     "ZK-USD", "MANTA-USD", "BLAST-USD", "SPELL-USD", "LQTY-USD",
-    "RBN-USD", "MORPHO-USD", "CFG-USD", "POLY-USD", "MPL-USD",
-    "TRU-USD", "RIO-USD", "PUNDIX-USD", "MX-USD",
+    "MORPHO-USD", "CFG-USD", "MPL-USD",
+    "RIO-USD", "PUNDIX-USD", "MX-USD",
 ]
+
+# Ticker w aplikacji -> symbol w Yahoo, gdy sie roznia (weryfikacja nazw i cen z CoinGecko 2026-12-23).
+# Czesc krotkich symboli nie ma danych, a czesc to INNE coiny: ARB-USD = ARbit, STRK-USD = Strike,
+# ONE-USD = BigONE, HOT-USD = Hydro, MEME-USD = Memetic, MNT-USD = Minty, BEAM-USD = Beam (privacy).
+# Aplikacja wszedzie uzywa lewej strony; zamiana dzieje sie tylko w data/downloader.py.
+YAHOO_SYMBOLS = {
+    "APT-USD": "APT21794-USD", "SUI-USD": "SUI20947-USD", "FTM-USD": "S32684-USD",
+    "STX-USD": "STX4847-USD", "MATIC-USD": "POL28321-USD", "IMX-USD": "IMX10603-USD",
+    "ZK-USD": "ZK24091-USD", "BLAST-USD": "BLAST28480-USD", "UNI-USD": "UNI7083-USD",
+    "COMP-USD": "COMP5692-USD", "FXS-USD": "FRAX6953-USD", "GMX-USD": "GMX11857-USD",
+    "MORPHO-USD": "MORPHO34104-USD", "PEPE-USD": "PEPE24478-USD", "BRETT-USD": "BRETT29743-USD",
+    "NEIRO-USD": "NEIRO32521-USD", "MEW-USD": "MEW30126-USD", "PIXEL-USD": "PIXEL29335-USD",
+    "PRIME-USD": "PRIME23711-USD", "SUPER-USD": "SUPER8290-USD", "PORTAL-USD": "PORTAL29555-USD",
+    "RONIN-USD": "RON14101-USD", "RNDR-USD": "RENDER-USD", "TAO-USD": "TAO22974-USD",
+    "GRT-USD": "GRT6719-USD", "AI-USD": "AI28846-USD", "MASK-USD": "MASK8536-USD",
+    "MPL-USD": "SYRUP-USD", "MNT-USD": "MNT27075-USD", "ARB-USD": "ARB11841-USD",
+    "STRK-USD": "STRK22691-USD", "ONE-USD": "ONE3945-USD", "HOT-USD": "HOT2682-USD",
+    "MEME-USD": "MEME28301-USD", "BEAM-USD": "BEAM28298-USD",
+}
 
 # Mapping ticker -> CoinGecko ID (top ~50 krypto do fallback)
 COINGECKO_IDS = {
@@ -282,10 +296,10 @@ COINGECKO_IDS = {
     "NEAR-USD": "near", "ICP-USD": "internet-computer", "AAVE-USD": "aave",
     "ETC-USD": "ethereum-classic", "APT-USD": "aptos", "RNDR-USD": "render-token",
     "FET-USD": "fetch-ai", "MNT-USD": "mantle", "STX-USD": "blockstack",
-    "FIL-USD": "filecoin", "MATIC-USD": "matic-network", "VET-USD": "vechain",
+    "FIL-USD": "filecoin", "MATIC-USD": "polygon-ecosystem-token", "VET-USD": "vechain",
     "TAO-USD": "bittensor", "ATOM-USD": "cosmos", "INJ-USD": "injective-protocol",
     "OP-USD": "optimism", "ARB-USD": "arbitrum", "MKR-USD": "maker",
-    "WLD-USD": "worldcoin-wld", "GRT-USD": "the-graph", "FTM-USD": "fantom",
+    "WLD-USD": "worldcoin-wld", "GRT-USD": "the-graph", "FTM-USD": "sonic-3",
     "THETA-USD": "theta-token", "IMX-USD": "immutable-x", "ALGO-USD": "algorand",
     "KAS-USD": "kaspa", "SEI-USD": "sei-network", "SUI-USD": "sui",
     "LDO-USD": "lido-dao", "QNT-USD": "quant-network", "XMR-USD": "monero",

@@ -11,6 +11,7 @@ from data.crypto_universe import (
 )
 from data.downloader import download_prices, download_single, clean_price_glitches
 from data.momentum import (
+    strategy_window,
     latest_returns, build_ranking, backtest_rotation, calc_stats,
     correlation_matrix, relative_strength,
     calc_ema, calc_macd, calc_rsi, calc_bollinger,
@@ -25,6 +26,7 @@ from components.charts import (
     _base_layout, ta_overview_chart, macd_chart, rsi_chart, rs_chart,
 )
 from components.cards import stats_table, comparison_card, final_value_card, ta_signal_card
+from components.freshness import stale_note
 from components.i18n import tr
 
 
@@ -138,6 +140,7 @@ with tab1:
                 if mom_filter != "Wszystkie":
                     filtered = filtered[filtered["Momentum_abs"] == mom_filter]
 
+                stale_note(prices)
                 st.markdown(tr('**{v0}** kryptowalut | Stopa wolna: **{v1}%**', v0=len(filtered), v1=f'{rf:.2f}'))
 
                 display_df = filtered[["Nazwa", "Kategoria", "1M", "3M", "6M", "12M", "Wynik", "Momentum_abs"]].copy()
@@ -173,9 +176,9 @@ with tab2:
         altbtc_cat = st.selectbox(tr("Filtr"), ALTBTC_CATEGORY_OPTIONS, index=1, key="altbtc_cat", format_func=tr)
     with col2:
         altbtc_display_map = {
-            "Strategia 12-1": 273,
-            "1 miesiac": 21, "2 miesiace": 42, "3 miesiace": 63,
-            "6 miesiecy": 126, "9 miesiecy": 189, "1 rok": 252, "2 lata": 504,
+            "Strategia 12-1": 395,   # krypto notowane 7 dni w tygodniu → dni kalendarzowe
+            "1 miesiac": 30, "2 miesiace": 61, "3 miesiace": 91,
+            "6 miesiecy": 182, "9 miesiecy": 273, "1 rok": 365, "2 lata": 730,
         }
         altbtc_display_label = st.selectbox(tr("Okres wykresu"), list(altbtc_display_map.keys()), index=0, key="altbtc_period", format_func=tr)
         altbtc_display_days = altbtc_display_map[altbtc_display_label]
@@ -287,8 +290,8 @@ with tab2:
             if top5_tickers:
                 top5_ratio = ratio_df[top5_tickers].dropna(how="all")
                 # Ogranicz do wybranego okresu wyswietlania
-                if altbtc_is_strategy and len(top5_ratio) > 273:
-                    top5_ratio = top5_ratio.iloc[-273:-21]
+                if altbtc_is_strategy and strategy_window(top5_ratio) is not None:
+                    top5_ratio = strategy_window(top5_ratio)
                 elif len(top5_ratio) > altbtc_display_days:
                     top5_ratio = top5_ratio.iloc[-altbtc_display_days:]
 
@@ -383,8 +386,8 @@ with tab4:
         with st.spinner(tr("Pobieram dane...")):
             cmp_prices = _crypto_prices(selected_cmp, period=cmp_period)
 
-        if cmp_is_strategy and len(cmp_prices) > 273:
-            cmp_prices = cmp_prices.iloc[-273:-21]
+        if cmp_is_strategy and strategy_window(cmp_prices) is not None:
+            cmp_prices = strategy_window(cmp_prices)
         elif cmp_is_strategy:
             st.warning(tr("Za malo danych dla widoku Strategia 12-1. Wyswietlam dostepne dane."))
 
@@ -519,8 +522,8 @@ with tab5:
 
         if _bt_ok:
             # --- Backtest: momentum rotation ---
-            # Krypto: krotszy lookback niz akcje (90 dni ~ 3M)
-            lookback = min(273, len(bt_prices) - 30)
+            # 12-1 w dniach kalendarzowych (krypto notowane 7 dni w tygodniu)
+            lookback = min(395, len(bt_prices) - 30)
             if lookback < 63:
                 st.error(tr("Za malo danych do backtestu (potrzeba min. 63 dni historii)."))
                 _bt_ok = False

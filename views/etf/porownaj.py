@@ -12,7 +12,7 @@ from data.gpw_universe import ALL_GPW_TICKERS, GPW_NAMES, GPW_CATEGORY_MAP
 from data.crypto_universe import CRYPTO_BY_MCAP, CRYPTO_NAMES, CRYPTO_CATEGORY_MAP
 from data.downloader import (benchmark_status, download_single, download_stooq,
                              STOOQ_TICKERS)
-from data.momentum import (latest_returns, correlation_matrix, calc_stats,
+from data.momentum import (latest_returns, strategy_window, correlation_matrix, calc_stats,
                            relative_strength)
 from components.charts import (price_chart, momentum_chart, drawdown_chart,
                                correlation_heatmap, rs_chart)
@@ -70,8 +70,8 @@ def render_charts_tab() -> None:
         prices_full = pd.DataFrame(_parts) if _parts else pd.DataFrame()
 
         # Strategia 12-1: przytnij do okna 13M-1M wstecz dla ceny/drawdown
-        if is_strategy_view and len(prices_full) > 273:
-            prices = prices_full.iloc[-273:-21]
+        if is_strategy_view and strategy_window(prices_full) is not None:
+            prices = strategy_window(prices_full)
         elif is_strategy_view:
             st.warning(tr("Za malo danych dla widoku Strategia 12-1. Wyswietlam dostepne dane."))
             prices = prices_full
