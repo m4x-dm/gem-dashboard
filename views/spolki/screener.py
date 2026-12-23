@@ -8,7 +8,7 @@ from data.etf_universe import ALL_TICKERS as ETF_TICKERS, ETF_NAMES, ETF_CATEGOR
 from data.gpw_universe import ALL_GPW_TICKERS, GPW_NAMES, GPW_CATEGORY_MAP
 from data.sp500_universe import ALL_SP500_TICKERS, SP500_NAMES, SP500_SECTOR_MAP
 from data.crypto_universe import ALL_CRYPTO_TICKERS, CRYPTO_NAMES, CRYPTO_CATEGORY_MAP
-from data.downloader import download_prices
+from data.downloader import clean_price_glitches, download_prices
 from data.momentum import build_ranking
 from components.formatting import (
     fmt_pct, color_for_value,
@@ -69,6 +69,8 @@ def _build_class_ranking(_tickers_tuple, _rf, class_name, period="2y"):
     prices = download_prices(tickers, period=period)
     if prices.empty:
         return pd.DataFrame()
+    if class_name == "Kryptowaluty":
+        prices = clean_price_glitches(prices)
     ranking = build_ranking(prices, _rf, skip_month=class_name != "ETF")
     ranking["Klasa"] = class_name
     return ranking

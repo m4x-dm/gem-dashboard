@@ -5,7 +5,8 @@ import pytest
 
 from data import downloader as dl
 from data import us_sessions as us
-from data.momentum import backtest_gem, build_ranking, gem_classic_signal, latest_returns
+from data.momentum import (backtest_gem, build_ranking, gem_classic_signal, latest_returns,
+                           stale_tickers, strategy_window)
 
 NOW = pd.Timestamp("2026-12-23 09:00")
 GEM = ["QQQ", "VEA", "EEM", "ACWI", "AGG"]
@@ -42,13 +43,17 @@ def test_custom_ticker_does_not_change_gem(extra, tail):
     assert gem_classic_signal(px, 4.0)["signal"] == gem_classic_signal(mixed, 4.0)["signal"]
 
 
-def test_recent_ipo_has_no_12m_and_frozen_ticker_stays_flat():
+def test_recent_ipo_has_no_12m_and_frozen_ticker_has_no_returns():
     px = _px(["OLD", "IPO", "FROZEN"])
     px.loc[px.index[:150], "IPO"] = np.nan
     px.loc[px.index[-40:], "FROZEN"] = np.nan
     r = latest_returns(px)
     assert np.isnan(r.loc["IPO", "12M"]) and np.isfinite(r.loc["IPO", "6M"])
-    assert r.loc["FROZEN", "1M"] == 0
+    assert r.loc["FROZEN"].isna().all()
+    assert list(stale_tickers(px)) == ["FROZEN"]
+    assert "FROZEN" not in build_ranking(px, 4.0).index
+    px["FROZEN"] = px["OLD"].where(px.index < px.index[-5])      # kilka dni przerwy (swieta) to nie delisting
+    assert not stale_tickers(px) and r.loc["OLD"].notna().all()
 
 
 # --- luka w sesjach USA -------------------------------------------------------------
@@ -116,3 +121,58 @@ def test_position_note_names_the_model_position():
     start = pd.Timestamp.now().normalize() - pd.Timedelta(days=47)
     assert model_position_note({"signals": [(start, "VEA")]}) == "Pozycja modelu: VEA od 47 dni"
     assert model_position_note(None) == ""
+
+
+# --- krypto: dni kalendarzowe, symbole Yahoo -----------------------------------------------
+def _crypto(n=500, end="2026-12-23"):
+    idx = pd.date_range(end=end, periods=n)
+    return pd.Series(100 * np.cumprod(1 + np.random.default_rng(3).normal(0, 0.03, n)), index=idx, name="BTC-USD")
+
+
+def test_crypto_windows_are_calendar_days():
+    s = _crypto()
+    r, plain = latest_returns(s.to_frame()).iloc[0], latest_returns(s.to_frame(), skip_month=False).iloc[0]
+    at = lambda days: s.loc[s.index[-1] - pd.Timedelta(days=days)]
+    for label, days in (("1M", 30), ("3M", 91), ("6M", 182)):
+        assert r[label] == pytest.approx(at(0) / at(days) - 1)
+    assert r["12M"] == pytest.approx(at(30) / at(395) - 1)
+    assert plain["12M"] == pytest.approx(at(0) / at(365) - 1)
+
+
+def test_strategy_window_and_trimmed_mix():
+    s, etf = _crypto(700), _px(["SPY"], n=480, end="2026-12-23")
+    assert strategy_window(etf).index.equals(etf.index[-273:-21])
+    mix = pd.concat([etf, s], axis=1).sort_index()
+    w = strategy_window(mix)
+    assert (mix.index[-1] - w.index[-1]).days == 30 and len(w) == 365
+    r = latest_returns(w)
+    own = w["SPY"].dropna()
+    assert r.loc["SPY", "12M"] == pytest.approx(own.iloc[-1] / own.iloc[0] - 1)
+    assert strategy_window(s.to_frame().tail(300)) is None
+
+
+def test_yahoo_symbols_consistent_and_translated(monkeypatch):
+    from data.crypto_universe import ALL_CRYPTO_TICKERS, CRYPTO_BY_MCAP, YAHOO_SYMBOLS
+    assert set(YAHOO_SYMBOLS) <= set(ALL_CRYPTO_TICKERS) and set(CRYPTO_BY_MCAP) <= set(ALL_CRYPTO_TICKERS)
+    assert len(set(YAHOO_SYMBOLS.values())) == len(YAHOO_SYMBOLS)
+    assert not set(YAHOO_SYMBOLS.values()) & set(ALL_CRYPTO_TICKERS)
+    s, asked = _crypto(), []
+    def fake(tickers, **kw):
+        asked.append(tickers)
+        cols = tickers.split()
+        if kw.get("group_by") == "ticker":
+            return pd.concat({t: pd.DataFrame({"Close": s}) for t in cols}, axis=1)
+        return pd.concat({"Close": pd.DataFrame({t: s for t in cols})}, axis=1)
+    monkeypatch.setattr(dl.yf, "download", fake)
+    dl.download_prices.clear()
+    out = dl.download_prices(["BTC-USD", "SUI-USD"], period="2y")
+    assert asked[0] == "BTC-USD SUI20947-USD" and list(out.columns) == ["BTC-USD", "SUI-USD"]
+    assert dl._yfinance_single("ARB-USD", "2y") is not None and asked[-1].startswith("ARB11841-USD")
+    dl.download_prices.clear()
+
+
+def test_glitch_cleaner_does_not_revive_delisted_coin():
+    s = _crypto()
+    dead = s.where(s.index < s.index[-40])
+    out = dl.clean_price_glitches(pd.DataFrame({"A": s, "DEAD": dead}))
+    assert out["DEAD"].iloc[-39:].isna().all() and list(stale_tickers(out)) == ["DEAD"]

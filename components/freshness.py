@@ -3,6 +3,7 @@ import pandas as pd
 import streamlit as st
 
 from components.i18n import tr
+from data.momentum import stale_tickers
 from data.us_sessions import missing_sessions, ny_now
 
 
@@ -23,3 +24,11 @@ def us_gap_warning(prices: pd.DataFrame, ticker: str = "QQQ") -> None:
     if missing:
         st.warning(tr("Yahoo nie podało notowań USA z sesji: {dates}. Zwroty i sygnał mogą być przesunięte.",
                       dates=", ".join(f"{d:%Y-%m-%d}" for d in missing)))
+
+
+def stale_note(prices: pd.DataFrame) -> None:
+    """Wypisuje tickery pominiete w rankingu, bo ich kurs stoi w miejscu."""
+    stale = stale_tickers(prices)
+    if stale:
+        st.caption(tr("Poza rankingiem, brak bieżących notowań: {tickers}",
+                      tickers=", ".join(f"{t} ({d:%Y-%m-%d})" for t, d in sorted(stale.items()))))

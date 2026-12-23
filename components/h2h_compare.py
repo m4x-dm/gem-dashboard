@@ -9,7 +9,7 @@ from components.sidebar import get_risk_free
 from data.etf_universe import ALL_TICKERS, ETF_NAMES, ETF_CATEGORY_MAP
 from data.downloader import (benchmark_status, download_single, download_stooq,
                              STOOQ_TICKERS)
-from data.momentum import (latest_returns, correlation_matrix, calc_stats,
+from data.momentum import (latest_returns, strategy_window, correlation_matrix, calc_stats,
                            relative_strength)
 from components.charts import price_chart, correlation_heatmap, rs_chart
 from components.cards import comparison_card, stats_table
@@ -98,8 +98,8 @@ def render_h2h(default: list[str] | None = None, key: str = "h2h",
     prices = prices.dropna(how="all")
 
     # Strategia 12-1: pokaz okres od 13 mies. wstecz do 1 mies. wstecz
-    if is_strategy_view and len(prices) > 273:
-        prices = prices.iloc[-273:-21]
+    if is_strategy_view and strategy_window(prices) is not None:
+        prices = strategy_window(prices)
     elif is_strategy_view:
         st.warning(tr("Za malo danych dla widoku Strategia 12-1. Wyswietlam dostepne dane."))
     if prices.empty:

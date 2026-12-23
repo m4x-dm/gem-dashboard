@@ -278,6 +278,7 @@ EN: dict[str, str] = {
     # ------------------------------------------------------------------
     "Dzień dobry": "Hello",
     "Dobry wieczór": "Good evening",
+    "Poza rankingiem, brak bieżących notowań: {tickers}": "Not ranked, no current quotes: {tickers}",
     "Dane USA: sesja {date}": "US data: {date} session",
     "Dane USA: sesja {date} (w trakcie)": "US data: {date} session (in progress)",
     "Yahoo nie podało notowań USA z sesji: {dates}. Zwroty i sygnał mogą być przesunięte.": "Yahoo is missing US prices for: {dates}. Returns and the signal may be shifted.",

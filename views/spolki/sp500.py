@@ -26,6 +26,7 @@ from components.cards import stats_table, comparison_card, final_value_card
 from components.financials_ui import render_sprawozdania_screener
 from streamlit_local_storage import LocalStorage
 from components.watchlist import get_watchlist, toggle_ticker
+from components.freshness import stale_note
 from components.i18n import tr
 
 
@@ -218,6 +219,7 @@ with tab1:
             if mom_filter != "Wszystkie":
                 filtered = filtered[filtered["Momentum_abs"] == mom_filter]
 
+            stale_note(prices)
             st.markdown(tr('**{v0}** spolek | Stopa wolna: **{v1}%**', v0=len(filtered), v1=f'{rf:.2f}'))
 
             display_df = filtered[["Nazwa", "Sektor", "1M", "3M", "6M", "12M", "Wynik", "Momentum_abs"]].copy()
