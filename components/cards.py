@@ -9,6 +9,7 @@ from components.formatting import (
     GOLD, GREEN, RED, MUTED, BG, BG2, BG_CARD, BORDER,
 )
 from components.constants import CHART_COLORS, TEXT, AMBER, SHADOW, BG_HOVER, GOLD_SOFT
+from data.us_sessions import add_sessions
 from data.financials import format_large_number
 from components.i18n import tr
 
@@ -38,6 +39,26 @@ def buffer_note(signal_data: dict) -> str:
               buf=f"{buf:.1f}".replace(".", ","), held=signal_data["held"])
 
 
+def model_position_note(backtest: dict | None) -> str:
+    """'Pozycja modelu: VEA od 47 dni' — pozycja z ostatniego przeliczenia backtestu.
+
+    Sygnal na dzis liczony jest codziennie, a model zmienia pozycje tylko co 21 sesji,
+    wiec oba moga sie roznic. '' gdy brak backtestu.
+    """
+    if not backtest or not backtest.get("signals"):
+        return ""
+    date, sig = backtest["signals"][-1]
+    days = (pd.Timestamp.now().normalize() - pd.Timestamp(date).normalize()).days
+    return tr("Pozycja modelu: {ticker} od {n} dni", ticker=sig, n=max(days, 0))
+
+
+def next_check_date(backtest: dict | None) -> pd.Timestamp | None:
+    """Data kolejnego przeliczenia pozycji modelu (co 21 sesji NYSE)."""
+    if not backtest or "next_check_in" not in backtest:
+        return None
+    return add_sessions(backtest["equity_gem"].index[-1], backtest["next_check_in"])
+
+
 def signal_card(signal_data: dict, compact: bool = False) -> None:
     """Karta z aktualnym sygnalem GEM (compact=True -> wariant na Pulpit)."""
     signal = signal_data["signal"]
@@ -49,7 +70,7 @@ def signal_card(signal_data: dict, compact: bool = False) -> None:
     mb = "0" if compact else "24px"
 
     st.html(card_html(
-        f'<div style="font-size:12px;color:{MUTED};margin-bottom:6px">{tr("Sygnał GEM")}</div>'
+        f'<div style="font-size:12px;color:{MUTED};margin-bottom:6px">{tr("Sygnał GEM na dziś")}</div>'
         f'<div style="font-size:{size};font-weight:650;color:{color};line-height:1.2;'
         f'font-variant-numeric:tabular-nums">{tr(signal_data["signal_label"])} · {signal}</div>'
         + (f'<div style="font-size:13px;color:{MUTED};margin-top:8px">{buffer_note(signal_data)}</div>'

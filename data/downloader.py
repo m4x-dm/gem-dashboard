@@ -8,6 +8,8 @@ from io import StringIO
 from pathlib import Path
 from datetime import timedelta
 
+from data import us_sessions
+
 _HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 _CACHE_DIR = Path(__file__).parent / "cache"
 
@@ -33,6 +35,55 @@ def _track_failure(ticker: str):
         st.session_state["_data_failures"] = []
     if ticker not in st.session_state["_data_failures"]:
         st.session_state["_data_failures"].append(ticker)
+
+
+# Powyzej tylu tickerow z luka nie dociagamy swiec godzinowych (limit zapytan Yahoo).
+MAX_GAP_FILL = 60
+
+
+def _download_hourly(tickers: list[str]) -> pd.DataFrame:
+    """Swiece 60m z ostatnich 7 sesji, indeks w czasie nowojorskim."""
+    # companion: pojedynczy ticker bywa pusty (patrz _yfinance_single)
+    ask = tickers if len(tickers) > 1 else tickers + ["SPY" if tickers[0] != "SPY" else "QQQ"]
+    data = yf.download(" ".join(ask), period="7d", interval="60m", auto_adjust=False,
+                       actions=True, progress=False, timeout=20)
+    if not data.empty and data.index.tz is not None:
+        data.index = data.index.tz_convert(us_sessions.NY).tz_localize(None)
+    return data
+
+
+def _fill_us_gaps(prices: pd.DataFrame) -> pd.DataFrame:
+    """Uzupelnia sesje USA, ktorych Yahoo nie oddalo w danych dziennych (np. 22.12.2026)."""
+    try:
+        gaps = {t: us_sessions.missing_sessions(prices[t]) for t in prices.columns
+                if us_sessions.is_us_ticker(str(t))}
+        gaps = {t: m for t, m in gaps.items() if m}
+        if not gaps or len(gaps) > MAX_GAP_FILL:
+            return prices
+        hourly = _download_hourly(list(gaps))
+        if hourly.empty:
+            return prices
+        filled = {}
+        for t, missing in gaps.items():
+            if t not in hourly["Close"].columns:
+                continue
+            events = None
+            for field in ("Dividends", "Stock Splits"):
+                if field in hourly.columns.get_level_values(0) and t in hourly[field].columns:
+                    col = hourly[field][t].fillna(0)
+                    events = col if events is None else events + col
+            filled[t] = us_sessions.fill_from_hourly(prices[t], missing, hourly["Close"][t], events)
+        if not filled:
+            return prices
+        index = prices.index
+        for s in filled.values():
+            index = index.union(s.index)
+        out = prices.reindex(index)
+        for t, s in filled.items():
+            out[t] = s.reindex(index)
+        return out
+    except Exception:
+        return prices   # luka zostaje, a strona pokaze ostrzezenie (components/freshness.py)
 
 
 def _yfinance_single(ticker: str, period: str = "15y") -> pd.Series | None:
@@ -191,7 +242,7 @@ def download_prices(tickers: list[str], period: str = "15y") -> pd.DataFrame:
             continue
         _track_failure(t)
 
-    return prices
+    return _fill_us_gaps(prices)
 
 
 @st.cache_data(ttl=21600, show_spinner="Pobieram stopę wolną od ryzyka...")
@@ -384,7 +435,7 @@ def download_single(ticker: str, period: str = "15y") -> pd.Series | None:
     s = _yfinance_single(ticker, period)
     if s is not None:
         _track_source(ticker, "yfinance")
-        return s
+        return _fill_us_gaps(s.to_frame(ticker))[ticker].dropna()
 
     # 2. stooq fallback
     s = _stooq_fallback(ticker, period)

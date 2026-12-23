@@ -8,6 +8,7 @@ from data.downloader import download_prices
 from data.momentum import build_ranking
 from components.formatting import fmt_pct
 from components.charts import ranking_bar_chart, category_pie
+from components.freshness import us_data_label, us_gap_warning
 from components.i18n import tr
 
 
@@ -18,6 +19,8 @@ tickers = list(set(ALL_TICKERS + st.session_state.get("custom_tickers", [])))
 prices = download_prices(tickers)
 
 rf = get_risk_free()
+st.caption(us_data_label(prices))
+us_gap_warning(prices)
 
 ranking = build_ranking(prices, rf, skip_month=False)
 
