@@ -178,7 +178,7 @@ with tab5:
     for t in available:
         s = prices[t].dropna()
         if len(s) > 63:
-            mom_3m = s.iloc[-1] / s.iloc[-63] - 1
+            mom_3m = s.iloc[-1] / s.iloc[-64] - 1
             signals[t] = mom_3m
 
     risk_on_count = 0

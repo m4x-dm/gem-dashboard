@@ -10,11 +10,12 @@ from components.sidebar import get_risk_free, render_footer
 from components.auth import is_premium, premium_teaser
 from data.etf_universe import ALL_TICKERS, ETF_NAMES, ETF_CATEGORY_MAP
 from data.downloader import download_prices
-from data.momentum import gem_classic_signal, build_ranking, backtest_gem, gem_current_holding
-from components.cards import signal_card, metric_row, top_etf_cards
+from data.momentum import gem_classic_signal, build_ranking, backtest_gem
+from components.cards import signal_card, metric_row, top_etf_cards, model_position_note, next_check_date
 from components.charts import ranking_bar_chart, _base_layout
 from components.formatting import MUTED, BG_CARD, BORDER
 from components.constants import GREEN, SHADOW
+from components.freshness import us_data_label, us_gap_warning
 from components.i18n import tr, tr_doc
 from components.h2h_compare import render_h2h
 
@@ -34,13 +35,20 @@ def render_now(rf: float) -> None:
 
     # Klasyczny GEM — bufor zmiany liczony wzgledem pozycji z backtestu (pelna historia)
     try:
-        held = gem_current_holding(download_prices(["QQQ", "VEA", "EEM", "ACWI", "AGG"], period="max"), rf)
+        hist = backtest_gem(download_prices(["QQQ", "VEA", "EEM", "ACWI", "AGG"], period="max"), rf)
     except Exception:
-        held = None
+        hist = None
+    held = hist["signals"][-1][1] if hist else None
     gem_data = gem_classic_signal(prices, rf, held=held)
 
     st.markdown("### " + tr("Klasyczny GEM (QQQ / VEA / EEM / ACWI / AGG)"))
+    us_gap_warning(prices)
     signal_card(gem_data)
+    nxt = next_check_date(hist)
+    st.caption(" · ".join(x for x in (
+        us_data_label(prices), model_position_note(hist),
+        tr("Następne przeliczenie: {date}", date=f"{nxt:%Y-%m-%d}") if nxt is not None else "",
+        tr("sygnał liczymy codziennie, a model zmienia pozycję co 21 sesji")) if x))
     metric_row(gem_data["qqq_12m"], gem_data["vea_12m"], gem_data["eem_12m"], gem_data["acwi_12m"], gem_data["agg_12m"], rf)
 
     st.divider()
@@ -124,12 +132,13 @@ def build_signal_periods(rf: float):
 def render_current_position(signal_periods) -> None:
     """Dawny tab1 'Obecny sygnal' z 17_sygnaly.py: karta pozycji + poprzednie sygnaly."""
     current = signal_periods[-1]
-    days_in = current["duration_days"]
+    days_in = max((pd.Timestamp.now().normalize() - current["start"].normalize()).days, 0)
     sig = current["signal"]
     color = SIGNAL_COLORS.get(sig, MUTED)
     label = tr(SIGNAL_LABELS.get(sig, sig))
     start_str = current["start"].strftime("%Y-%m-%d")
 
+    st.caption(tr("Pozycja modelu z ostatniego przeliczenia (co 21 sesji). Sygnał na dziś jest w zakładce Teraz."))
     st.html(
         f'<div style="background:{BG_CARD};border-left:3px solid {color};box-shadow:{SHADOW};border-radius:16px;padding:40px;text-align:center;margin-bottom:24px">'
         f'<div style="font-size:3.5rem;font-weight:800;color:{color}">{sig}</div>'

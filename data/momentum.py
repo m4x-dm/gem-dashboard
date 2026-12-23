@@ -60,36 +60,47 @@ def latest_returns(prices: pd.DataFrame, skip_month: bool = True) -> pd.DataFram
     skip_month=True (akcje/krypto): 12M = 12-1, price(t-21)/price(t-273)-1.
     skip_month=False (ETF, GEM): 12M = price(t)/price(t-252)-1, spojnie z backtest_gem.
 
-    Zoptymalizowana wersja — oblicza tylko ostatni wiersz zamiast pelnych DataFrames.
-    Forward-fill eliminuje trailing NaN gdy zrodla danych konczą sie na roznych datach.
+    Kazda kolumna liczy sesje WLASNEGO kalendarza: dolozenie krypto (365 dni) albo GPW
+    do koszyka nie zmienia okien ETF-ow. Ticker bez notowan dluzej niz 7 dni jest
+    traktowany jak stojacy w miejscu (ostatnia cena powielona do konca tabeli).
     """
-    prices = prices.ffill()
     n = len(prices)
-    result = {}
-    # (min_rows, ideal_lookback) — min obnizone ~8% bo yfinance zwraca mniej niz kalendarz
+    # (min_rows, sesje) — min obnizone ~8% bo yfinance zwraca mniej niz kalendarz
     periods = {"1M": (19, 21), "3M": (58, 63), "6M": (115, 126)}
-
-    for label, (min_rows, ideal) in periods.items():
-        if n >= min_rows:
-            lookback = min(ideal, n - 1)
-            ret = prices.iloc[-1] / prices.iloc[-lookback] - 1
-        else:
-            ret = pd.Series(np.nan, index=prices.columns)
-        result[label] = ret.replace([np.inf, -np.inf], np.nan)
-
     # 12M momentum: akcje/krypto = skip-month 12-1 (t-21 / t-273), ETF/GEM = czyste 12M
     # (t / t-252). Przy krotszej historii (>=230 wierszy) prosty zwrot od poczatku.
     skip = 21 if skip_month else 0
     total = 273 if skip_month else 252
-    if n >= total + 1:
-        ret_12m = prices.iloc[-1 - skip] / prices.iloc[-1 - total] - 1
-    elif n >= 230:
-        ret_12m = prices.iloc[-1] / prices.iloc[0] - 1
-    else:
-        ret_12m = pd.Series(np.nan, index=prices.columns)
-    result["12M"] = ret_12m.replace([np.inf, -np.inf], np.nan)
 
-    return pd.DataFrame(result)
+    rows = {}
+    for col, a in zip(prices.columns, prices.to_numpy(dtype=float, na_value=np.nan).T):
+        row = dict.fromkeys(("1M", "3M", "6M", "12M"), np.nan)
+        rows[col] = row
+        valid = np.flatnonzero(~np.isnan(a))
+        if len(valid) == 0:
+            continue
+        # fallback "od poczatku" tylko gdy seria zaczyna sie razem z tabela (nie dla debiutow)
+        from_start = valid[0] <= 5
+        last = valid[-1]
+        s = a[valid]
+        if last < n - 1 and (not isinstance(prices.index, pd.DatetimeIndex)
+                             or (prices.index[-1] - prices.index[last]).days > 7):
+            s = np.append(s, np.full(n - 1 - last, a[last]))
+        m = len(s)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            for label, (min_rows, sessions) in periods.items():
+                if m > sessions:
+                    row[label] = s[-1] / s[-1 - sessions] - 1
+                elif m >= min_rows and from_start:
+                    row[label] = s[-1] / s[0] - 1
+            if m > total:
+                row["12M"] = s[-1 - skip] / s[-1 - total] - 1
+            elif m >= 230 and from_start:
+                # tabela dluga, a brakuje pojedynczych sesji → dalej 12-1, od pierwszej ceny
+                row["12M"] = (s[-1 - skip] if n > total else s[-1]) / s[0] - 1
+
+    out = pd.DataFrame.from_dict(rows, orient="index", columns=["1M", "3M", "6M", "12M"], dtype=float)
+    return out.reindex(prices.columns).replace([np.inf, -np.inf], np.nan)
 
 
 def composite_score(ret_row: pd.Series) -> float:
@@ -455,6 +466,9 @@ def backtest_gem(prices: pd.DataFrame, risk_free_annual: float,
         "equity_agg": eq_agg,
         "stats": stats,
         "signals": signals_log,
+        # ostatnie sprawdzenie sygnalu i ile sesji do kolejnego (co 21 sesji)
+        "last_check": dates[(len(dates) - 1) // 21 * 21],
+        "next_check_in": 21 - (len(dates) - 1) % 21,
     }
 
 

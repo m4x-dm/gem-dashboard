@@ -36,7 +36,7 @@ def compute_regime(series_by_ticker: dict[str, pd.Series]) -> dict:
         if rule is None or s is None or len(s) <= 63:
             continue
         weight, direction = rule
-        mom = s.iloc[-1] / s.iloc[-63] - 1
+        mom = s.iloc[-1] / s.iloc[-64] - 1
         if not np.isfinite(mom):
             continue
         if (mom > 0) == (direction > 0):

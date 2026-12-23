@@ -13,10 +13,11 @@ from streamlit_local_storage import LocalStorage
 
 from components import nav
 from components.auth import is_premium
-from components.cards import (card_html, buffer_note, metric_row, top_etf_cards, stats_table,
+from components.cards import (card_html, buffer_note, model_position_note, next_check_date, metric_row, top_etf_cards, stats_table,
                               data_status_card, alert_banner, _sparkline_svg)
 from components.charts import sparkline_chart
 from components.constants import GREEN, RED, AMBER, GOLD, GOLD_SOFT, TEXT, BORDER, BG_HOVER, SHADOW
+from components.freshness import us_data_label, us_gap_warning
 from components.formatting import color_for_value, MUTED, BG_CARD
 from components.i18n import tr, is_pl
 from components.sidebar import get_risk_free, render_footer
@@ -39,7 +40,7 @@ _MONTHS_PL = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lip
 _DAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 _MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
               "September", "October", "November", "December"]
-STATUS_CARD_HEIGHT = "132px"
+STATUS_CARD_HEIGHT = "150px"
 PREMIUM = is_premium()
 
 
@@ -144,18 +145,21 @@ def render_status_bar(prices: pd.DataFrame, rf: float):
             pill = ""
             try:
                 since = ms.signal_since(hist["signals"]) if hist else None
-                if since:
+                # dni tylko wtedy, gdy model naprawde trzyma dzisiejszy sygnal
+                if since and since[1] == sig:
                     days = (pd.Timestamp.now().normalize() - pd.Timestamp(since[0]).normalize()).days
                     pill = tr("od {n} dni", n=max(days, 0))
             except Exception:
                 pass
-            nxt = ms.next_rebalance_date(pd.Timestamp.now())
+            nxt = next_check_date(hist)
             value = (f"{tr(SIGNAL_SHORT[sig])} · {sig}" if sig in SIGNAL_SHORT else tr(gem_data["signal_label"]))
-            sub = tr("Następne przeliczenie: {date}", date=date_pl(nxt))
+            sub = tr("Następne przeliczenie: {date}", date=date_pl(nxt)) if nxt is not None else ""
+            if held and held != sig:
+                sub = " · ".join(x for x in (model_position_note(hist), sub) if x)
             note = buffer_note(gem_data)
             if note:
-                sub = f"{note} · {sub}"
-            status_card(tr("Sygnał GEM"), value, sub,
+                sub = " · ".join(x for x in (note, sub) if x)
+            status_card(tr("Sygnał GEM na dziś"), value, sub,
                         color=SIGNAL_COLORS.get(sig, MUTED), pill=pill)
         except Exception:
             gem_data = None
@@ -222,7 +226,7 @@ def render_market_tiles() -> list:
                 unavailable(label)
                 continue
             c1d = float(chg_d.iloc[0])
-            chg_1m = float(s.iloc[-1] / s.iloc[-21] - 1) if len(s) > 21 else float("nan")
+            chg_1m = float(s.iloc[-1] / s.iloc[-22] - 1) if len(s) > 21 else float("nan")
             if _finite(chg_1m):
                 sparks.append((ticker, label, last, chg_1m))
             extra = _vix_label(last) if ticker == "^VIX" else ""
@@ -492,7 +496,8 @@ def render_pdf_export(gem_data, regime, sparks, ranking, names, show_stats) -> N
 # =============================================================================
 _now = pd.Timestamp.now()
 st.markdown(f"# {greeting(_now)}")
-st.caption(f"{date_pl(_now, weekday=True)} · " + tr("dane z zamknięcia ostatniej sesji"))
+_date_slot = st.empty()
+_date_slot.caption(date_pl(_now, weekday=True))
 try:
     render_alerts()
 except Exception:
@@ -502,6 +507,8 @@ render_search()
 tickers = list(set(ALL_TICKERS + st.session_state.get("custom_tickers", [])))
 prices = download_prices(tickers)
 rf = get_risk_free()
+_date_slot.caption(" · ".join(x for x in (date_pl(_now, weekday=True), us_data_label(prices)) if x))
+us_gap_warning(prices)
 
 gem_data, regime = render_status_bar(prices, rf)
 sparks = render_market_tiles()
