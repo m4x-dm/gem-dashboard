@@ -276,5 +276,144 @@
         "upside": 0.0776
       }
     ]
+  },
+  "2027-01-01": {
+    "generated_at": "2027-01-01T14:22:41Z",
+    "asof": "2026-12-31",
+    "rule_version": 1,
+    "sp500": [
+      {
+        "ticker": "LRCX",
+        "group": "Information Technology",
+        "score": 0.8993,
+        "entry_price": 172.29,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Lam Research",
+        "recommendation_mean": 1.38,
+        "num_analysts": 30,
+        "target_mean": 327.23,
+        "upside": 0.8993
+      },
+      {
+        "ticker": "AMAT",
+        "group": "Information Technology",
+        "score": 0.8854,
+        "entry_price": 286.24,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Applied Materials",
+        "recommendation_mean": 1.45,
+        "num_analysts": 35,
+        "target_mean": 539.69,
+        "upside": 0.8854
+      },
+      {
+        "ticker": "UBER",
+        "group": "Industrials",
+        "score": 0.6201,
+        "entry_price": 58.37,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Uber Technologies",
+        "recommendation_mean": 1.67,
+        "num_analysts": 46,
+        "target_mean": 94.56,
+        "upside": 0.6201
+      },
+      {
+        "ticker": "BKNG",
+        "group": "Consumer Discretionary",
+        "score": 0.4627,
+        "entry_price": 145.33,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Booking Holdings",
+        "recommendation_mean": 1.54,
+        "num_analysts": 35,
+        "target_mean": 212.57,
+        "upside": 0.4627
+      },
+      {
+        "ticker": "GOOGL",
+        "group": "Communication Services",
+        "score": 0.3989,
+        "entry_price": 281.25,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Alphabet Inc. (A)",
+        "recommendation_mean": 1.41,
+        "num_analysts": 56,
+        "target_mean": 393.44,
+        "upside": 0.3989
+      }
+    ],
+    "gpw": [
+      {
+        "ticker": "PKN.WA",
+        "group": "Energia",
+        "score": 0.1244,
+        "entry_price": 131.42,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Orlen",
+        "recommendation_mean": 2.5,
+        "num_analysts": 12,
+        "target_mean": 147.77,
+        "upside": 0.1244
+      },
+      {
+        "ticker": "PCO.WA",
+        "group": "Konsument defensywny",
+        "score": 0.0705,
+        "entry_price": 49.1,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Pepco Group",
+        "recommendation_mean": 2.17,
+        "num_analysts": 13,
+        "target_mean": 52.56,
+        "upside": 0.0705
+      },
+      {
+        "ticker": "TPE.WA",
+        "group": "Uzytecznosc publiczna",
+        "score": -0.0061,
+        "entry_price": 9.236,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Tauron Polska Energia",
+        "recommendation_mean": 2.14,
+        "num_analysts": 7,
+        "target_mean": 9.18,
+        "upside": -0.0061
+      },
+      {
+        "ticker": "ALE.WA",
+        "group": "Konsument cykliczny",
+        "score": -0.0954,
+        "entry_price": 75.65,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Allegro",
+        "recommendation_mean": 1.67,
+        "num_analysts": 14,
+        "target_mean": 68.44,
+        "upside": -0.0954
+      },
+      {
+        "ticker": "LPP.WA",
+        "group": "Konsument cykliczny",
+        "score": -0.1062,
+        "entry_price": 32920.0,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "LPP",
+        "recommendation_mean": 2.46,
+        "num_analysts": 13,
+        "target_mean": 29422.23,
+        "upside": -0.1063
+      }
+    ]
   }
 }

@@ -493,5 +493,104 @@
         "name": "GPW"
       }
     ]
+  },
+  "2027-01-01": {
+    "generated_at": "2027-01-01T14:22:41Z",
+    "asof": "2026-12-31",
+    "rule_version": 1,
+    "sp500": [
+      {
+        "ticker": "PANW",
+        "group": "Information Technology",
+        "score": 0.883,
+        "entry_price": 514.17,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Palo Alto Networks"
+      },
+      {
+        "ticker": "GILD",
+        "group": "Health Care",
+        "score": 0.843,
+        "entry_price": 163.84,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Gilead Sciences"
+      },
+      {
+        "ticker": "AMGN",
+        "group": "Health Care",
+        "score": 0.826,
+        "entry_price": 470.33,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Amgen Inc."
+      },
+      {
+        "ticker": "ANET",
+        "group": "Information Technology",
+        "score": 0.805,
+        "entry_price": 228.02,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Arista Networks"
+      },
+      {
+        "ticker": "DIS",
+        "group": "Communication Services",
+        "score": 0.795,
+        "entry_price": 133.12,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Walt Disney Co."
+      }
+    ],
+    "gpw": [
+      {
+        "ticker": "ALE.WA",
+        "group": "Konsument cykliczny",
+        "score": 0.8944,
+        "entry_price": 75.65,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Allegro"
+      },
+      {
+        "ticker": "BFT.WA",
+        "group": "Konsument cykliczny",
+        "score": 0.8556,
+        "entry_price": 7120.0,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Benefit Systems"
+      },
+      {
+        "ticker": "PCO.WA",
+        "group": "Konsument defensywny",
+        "score": 0.7944,
+        "entry_price": 49.1,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Pepco Group"
+      },
+      {
+        "ticker": "OPL.WA",
+        "group": "Komunikacja",
+        "score": 0.7806,
+        "entry_price": 19.085,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "Orange Polska"
+      },
+      {
+        "ticker": "ASB.WA",
+        "group": "Technologia",
+        "score": 0.7639,
+        "entry_price": 167.2,
+        "entry_date": "2026-12-30",
+        "weight": 0.2,
+        "name": "ASBISc Enterprises"
+      }
+    ]
   }
 }

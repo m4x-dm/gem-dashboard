@@ -258,5 +258,57 @@
         "name": "Arista Networks"
       }
     ]
+  },
+  "2027-01-01": {
+    "generated_at": "2027-01-01T14:22:41Z",
+    "asof": "2026-12-31",
+    "rule_version": 1,
+    "sp500": [
+      {
+        "ticker": "REGN",
+        "group": "Health Care",
+        "score": 0.852,
+        "entry_price": 1026.73,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Regeneron Pharmaceuticals"
+      },
+      {
+        "ticker": "LLY",
+        "group": "Health Care",
+        "score": 0.816,
+        "entry_price": 1326.73,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Eli Lilly & Co."
+      },
+      {
+        "ticker": "ANET",
+        "group": "Information Technology",
+        "score": 0.7765,
+        "entry_price": 228.02,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Arista Networks"
+      },
+      {
+        "ticker": "CVX",
+        "group": "Energy",
+        "score": 0.776,
+        "entry_price": 215.87,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "Chevron Corp."
+      },
+      {
+        "ticker": "RTX",
+        "group": "Industrials",
+        "score": 0.7655,
+        "entry_price": 207.66,
+        "entry_date": "2026-12-31",
+        "weight": 0.2,
+        "name": "RTX Corp."
+      }
+    ]
   }
 }
